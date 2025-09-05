@@ -1,0 +1,250 @@
+'⁄ƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒø
+'≥                               PBWRITE.BAS                                 ≥
+'≥ This subroutine must be included in your program.  See PBWDEMO1 - 3 for   ≥
+'≥ examples of how to call the PBWRITE text editor subroutine.               ≥
+'¿ƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒƒŸ
+
+{{{ PRESS F-5 TO ZOOM FULL SCREEN }}}
+
+PBWRITE for PowerBASIC 3.0
+==========================
+These are the parameters that you need to pass to PBWRITE
+
+           BoxTOP% = 5     ' top of the editor window
+          BoxLEFT% = 10    ' left of window
+        BoxBOTTOM% = 20    ' bottom of window
+         BoxRIGHT% = 65    ' right of window
+    TextAttribute% = &H07  ' Color of the text   (bg=0, fg=7)
+  BorderAttribute% = &H70  ' Color of the border (bg=7, fg=0)
+           Margin% = 60    ' Right margin for word wrap
+
+        CursorRow% = 0     ' default to 0, these contain the current -
+        CursorCol% = 0     '  cursor and position within the document -
+       DocPointer% = 0     '  allowing you to re-enter the subroutine -
+        DocOffset% = 0     '  with the document state preserved.
+                           '  Call PBWRITE again later with these
+                           '  variables preserved, and you will appear
+                           '  inside the document exactly as you left it.
+
+ FileName$ = "NONAME.BAS"  '  This is the default filename for LOAD/SAVE
+ ExitCode% = 0             '  returns the scancode of the exit key
+
+Just call the PBWRITE subroutine.  It is recursive and entirely self
+contained.  You may call it as many times as you want with different
+parameters to edit different documents.
+
+In the demos, we call PBWRITE like this (note PB3 does not require
+the CALL command, or parenthesis around the parameters)
+
+PBWRITE     DOCUMENT$,_         ' string to contain the whole document
+            BoxTOP%,_           ' dimensions of the edit window
+            BoxLEFT%,_          '
+            BoxBOTTOM%,_        '
+            BoxRIGHT%,_         '
+            CursorRow%,_        ' default to 0, these contain the current -
+            CursorCol%,_        ' cursor and position within the document -
+            DocPointer%,_       ' allowing you to re-enter the subroutine -
+            DocOffset%,_        ' with the document state preserved.
+            FileName$,_         ' This is just the default name for SAVE/LOAD
+            TextAttribute%,_    ' The color of the text
+            BorderAttribute%,_  ' The color of the border
+            Margin%,_           ' The Right Margin
+            ExitCode%           ' key used to exit editor
+
+
+CHANGES TO THIS SUBROUTINE 08/24/93
+	Vastly improved speed of video writes through an improved inline
+        assembler video routine.  This routine uses a parameter for video
+        ram address so it does not need to check each time.
+
+	Added ^Q-S Search and Replace facility
+        Added ^G   Change Margins facility with margin reformat options
+	Added ^D   Clear all text with save document protection
+
+        Added background processing subroutine facility for background
+        printing or any other background operation the programmer needs.
+        See the very last support subroutine in PBWRITE.BAS for more
+        notes on how to implement background processing.
+
+	Added TAB key handling, TAB jumps to tab point every 8 spaces.
+        At startup, a document passed to the routine will be checked for
+        tabs.  If tabs are present, tabs will be expanded.  This can take
+        a few seconds for large documents.
+
+        Added Keyboard macro support.  Press ^K and then M for MACRO.
+	The editor will ask you to enter a hot key (ALT+something).  Every
+        keystroke entered from this point is recorded.  Press ALT+M to
+        end recording.  Press the hot key (ALT+something) to playback.
+
+CHANGES TO THIS SUBROUTINE 06/12/93
+        Fixed the CRIPPLING Word-Wrap on Scroll bug.  Thanks for telling me
+        about it, folks! (he said sarcastically).
+
+CHANGES TO THIS SUBROUTINE 04/30/93
+	Wow, I've been working on this for a year!
+	Added CTRL-Y Line Delete
+	Added CTRL-T Word Right Delete
+	Added CTRL-U Line/Word undelete (up to 32K of deleted history)
+	Added ^K-B Block Begin, ^K-K Block End (does not highlight, though)
+	Added ^K-C Block Copy, ^K-Y Block Delete, ^K-V Block Move
+	Added ^K-R File Insert
+		Note: File Insert Loads a file into the clipboard.  You must
+		use ^K-C to copy it into the current cursor position.
+	Added ^K-P will print block if defined, else print entire doc
+
+CHANGES TO THIS SUBROUTINE 03/20/93
+        Added inline ASM routine VPRINT for direct video writes.  Eliminates
+        need for external OBJ file
+
+CHANGES TO THIS SUBROUTINE 12/18/92
+        Added Bishop's EXPANDTABS routine to correctly tab docs
+
+        Modified ExitCode%:  If this var=chr$(13) upon entry, then
+        chr$(13) becomes an exit key, like ESCAPE, unless the doc
+        is ZOOMed, in which case it acts like it should.  This is
+        so we can use PBWrite for data field entry, like FrameWork.
+
+CHANGES TO THIS SUBROUTINE - 12/08/93
+	Activated internal error trap
+
+	Backspace was acting like Delete key in first position.
+
+CHANGES TO THIS SUBROUTINE - 11/24/92
+        Added wordwrap and Margin% parameter
+
+        Added ExitCode% to return the scan code of key used to exit
+        the subroutine - ALT-X, ALT-Q, ESC, F6-F10 or F1
+
+        IF ExitCode% is 256 when PBWRITE is called, then the window
+        and text will draw, but then immediately exit.  This is so
+        you can put all of your windows onto the screen on the first
+        pass, then set ExitCode% to 0 each time you call PBWRITE
+        thereafter.  IF ExitCode% is anything other than 256, you
+        will stay inside the window until you press an exit key.
+        The scancode of the exitkey is in the ExitCode% parameter
+
+        Fixed END key, actually goes to the end of the line, not just
+        the edge of the window
+
+        F3 to load a file - just press enter for a list of files
+
+        Added local error handler
+
+        F4 or ^K-P will print (that was easy)
+
+
+   ABOUT PBWRITE
+
+
+   THIS FILE: PBWRITE.BAS   (PowerBASIC 3.0)
+      AUTHOR: Erik Olson
+ DESCRIPTION: A collection of subroutines which center around PBWRITE(), which
+              is a fully functional "word-star" compatible editor subroutine.
+              PBWRITE edits the contents of a single string, so the largest
+              size document it can hold is 32K, however, the routine is
+              completely self-contained and can be called recursively, thus
+              providing you with a tool for producing multi-window and multi-
+              document editing.  demo1 only opens one window for editing,
+              but as many windows as RAM allows can be opened and maintained
+              by simply preserving the screen (if desired) and saving the
+              contents of the string.  See the SUBROUTINE header remarks for
+              more details.
+
+              THIS SOURCE CODE IS ENTIRELY PUBLIC DOMAIN  *** Erik Olson
+
+ﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂ
+€ﬂ€ € € €ﬂ› €ﬂ€ €ﬂ€ € € ﬂ€ﬂ € €›ﬁ €ﬂﬂ
+ﬂ˛‹ € € €ﬂ€ €ﬂ› € € € €  €  € €€€ €ﬂ
+€‹€ €‹€ €‹€ € € €‹€ €‹€  €  € ›ﬁ€ €‹‹
+‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹‹
+PBWRITE() - Open a window and edit
+ﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂﬂ
+Parameters: ED$
+            A string which contains the entire document being edited.  This
+            document must be an ASCII file with each line ending in a Carriage-
+            return, Line-feed pair.  To get a file from disk, open it as binary
+            and read the entire file into ED$, like this:
+
+                OPEN F$ FOR BINARY AS #1 : GET$ #1, LOF(1), ED$ : CLOSE #1
+
+            ED$ cannot be any more than 32K in size.  If the file is larger,
+            you must read it into multiple variables, and perhaps split it
+            into separate windows, or just load the part being edited, like
+            some sort of bridge.
+
+            TopView%, LeftView%, BottomView%, RightView%
+            These four integers contain the screen coordinates for the window.
+
+            CursorRow%, CursorCol%
+            These parameters may (or should) start out as 0, unless you are
+            returning to a document that has been previously loaded and edited.
+            These integers contain the current cursor position within the
+            window (not within the document itself) and may be saved on exit
+            in order to restore the cursor when the user re-enters the document.
+
+            Ptr%
+            This integer should start out as 0 as well, but can be stored and
+            passed again when returning to a document.  Ptr% holds the current
+            "top of window" position of the document.
+
+            Offset%
+            This integer, like the others, starts as 0 and stores the current
+            horizontal scroll offset of the window.  If a person editing has
+            arrowed far to the right, causing the window contents to scroll
+            horizontally, Offset% contains the horizontal "left of window"
+            position of the document.
+            Title$
+
+            TextAttr%
+            This is a number from 0-255 which contains the color attribute
+            (foreground and background) of the text within the window.
+
+            BorderAttr%
+            This is a number from 0-255 which contains the color attribute
+            (foreground and background) of the window border, title, and
+            some of the pop-up windows and prompts.
+
+            Margin%
+            This is any reasonable number which represents the right margin
+            of the document.  Set this to 0 to disable wordwrap
+
+            ExitCode%
+            This contains the scan code of the key used to exit the routine
+            ALT + anything, F5-F12.  If ExitCode% = 256 going into this
+            routine, PBWRITE will draw the window and the text in it, but
+            immediately exit with an exit code of 256.  This is so you
+            can call all of your windows the first time around just to
+            get them onto the screen.  From that point on, calling PBWRITE
+            with exitcode%=0 will actually allow you to edit it.
+
+
+         STATUS ON EXIT
+
+            ED$ will contain the current document and the remaining parameters
+            will retain the current status if editing.  If you call PBWRITE
+            with these parameters again, the user will find himself right
+            where he left off in the document.  If you call PBWRITE with
+            another set of parameters, alternate documents can be edited
+            without disturbing eachother.  In this fashion, you could write
+            a multiple-window editor very easily.  PBWRITE can also be called
+            recursively, that is, from within itself, to temporarily edit
+            another document, or even temporarily edit another PART of the
+            current document.
+
+            THROW AWAY VARIABLES
+            VideoRAM&............long integer which stores the screen segment
+            O$,O2$,O3$...........saved screens
+            I%, C%, N%, S%.......Keyboard shift states (INS CAPS NUM SCLK)
+            FL$() ...............Array to contain the file list
+            BLOCK$ ..............Contains the Cut/Paste Buffer
+            SAVELINE$ ...........Contains lines deleted with CTRL-Y or T
+            more...
+
+ The following header MUST be included at the beginning of any program
+ using PBWRITE
+ ==========================================================================
+ $OPTION GOSUB ON  ' This is a MUST unless you disable the LOCAL error trap
+ DECLARE SUB PBWRITE(ED$,TopView%,LeftView%,BottomView%,RightView%,_
+                     CursorRow%,CursorCol%,Ptr%,Offset%,Title$, TextAttr%,_
+                     BorderAttr%, Margin%, ExitCode%)
+ ==========================================================================

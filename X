@@ -1,0 +1,84 @@
+Parameters: ED$
+            A string which contains the entire document being edited.  This
+            document must be an ASCII file with each line ending in a Carriage-
+            return, Line-feed pair.  To get a file from disk, open it as binary
+            and read the entire file into ED$, like this:
+
+                OPEN F$ FOR BINARY AS #1 : GET$ #1, LOF(1), ED$ : CLOSE #1
+
+            ED$ cannot be any more than 32K in size.  If the file is larger,
+            you must read it into multiple variables, and perhaps split it
+            into separate windows, or just load the part being edited, like
+            some sort of bridge.
+
+            TopView%, LeftView%, BottomView%, RightView%
+            These four integers contain the screen coordinates for the window.
+            The size of the window can be changed while editing by pressing
+            the SCROLL-LOCK key.  When SCLK is active, the arrows ENLARGE the
+            window, while SHIFT-ARROW (numbers) shrink the window.  If the
+            size of the window is changed by the user, the new coordinates
+            are returned in these parameters.
+
+            CursorRow%, CursorCol%
+            These parameters may (or should) start out as 0, unless you are
+            returning to a document that has been previously loaded and edited.
+            These integers contain the current cursor position within the
+            window (not within the document itself) and may be saved on exit
+            in order to restore the cursor when the user re-enters the document.
+
+            Ptr%
+            This integer should start out as 0 as well, but can be stored and
+            passed again when returning to a document.  Ptr% holds the current
+            "top of window" position of the document.
+
+            Offset%
+            This integer, like the others, starts as 0 and stores the current
+            horizontal scroll offset of the window.  If a person editing has
+            arrowed far to the right, causing the window contents to scroll
+            horizontally, Offset% contains the horizontal "left of window"
+            position of the document.
+            Title$
+
+            TextAttr%
+            This is a number from 0-255 which contains the color attribute
+            (foreground and background) of the text within the window.
+
+            BorderAttr%
+            This is a number from 0-255 which contains the color attribute
+            (foreground and background) of the window border, title, and
+            some of the pop-up windows and prompts.
+
+	    Margin%
+	    This is any reasonable number which represents the right margin
+	    of the document.  Set this to 0 to disable wordwrap
+
+	    ExitCode%
+	    This contains the scan code of the key used to exit the routine
+	    ALT + anything, F5-F12.  If ExitCode% = 256 going into this
+	    routine, PBWRITE will draw the window and the text in it, but
+	    immediately exit with an exit code of 256.  This is so you
+	    can call all of your windows the first time around just to
+	    get them onto the screen.  From that point on, calling PBWRITE
+	    with exitcode%=0 will actually allow you to edit it.
+
+
+	    STATUS ON EXIT
+            ED$ will contain the current document and the remaining parameters
+            will retain the current status if editing.  If you call PBWRITE
+            with these parameters again, the user will find himself right
+            where he left off in the document.  If you call PBWRITE with
+            another set of parameters, alternate documents can be edited
+            without disturbing eachother.  In this fashion, you could write
+            a multiple-window editor very easily.  PBWRITE can also be called
+            recursively, that is, from within itself, to temporarily edit
+            another document, or even temporarily edit another PART of the
+            current document.
+
+            THROW AWAY VARIABLES
+            VideoRAM&............long integer which stores the screen segment
+            O$...................saved screen
+            I%, C%, N%, S%.......Keyboard shift states (INS CAPS NUM SCLK)
+	    FL$() ...............Array to contain the file list
+            Zoom% ...............True if window is currently zoomed.
+            Exit13% .............Exits on <CR> if this is True%
+            Character% ..........Current character offset from start

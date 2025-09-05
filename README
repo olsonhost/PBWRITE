@@ -1,0 +1,14 @@
+
+         THE DATE OF THE ZIP (OR THIS README FILE) SHOULD BE 08-24-93
+
+       ==================================================================
+       PBWDEMO1 BAS  A demo for a single window implementation of PBWrite
+       PBWDEMO2 BAS  A demo for a double window implementation of PBWrite
+       PBWDEMO3 BAS  A demo fo a multiple FIELD implementation of PBWrite
+       ------------------------------------------------------------------
+       PBWRITE  BAS  PBWrite with several support subroutines.
+       ------------------------------------------------------------------
+       PBWRITE  DOC  About calling and using PBWrite
+       USER     DOC  Documentation for users who edit with PBWrite
+       ==================================================================
+
